@@ -1,0 +1,39 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arrange files
+        run: |
+          mkdir -p src/main/java/dev/friendmarks src/main/resources/assets/friendmarks/lang gradle/wrapper
+          mv *.java src/main/java/dev/friendmarks/
+          if [ -f fabric.mod.json ]; then mv fabric.mod.json src/main/resources/; fi
+          if [ -f fabric_mod.json ]; then mv fabric_mod.json src/main/resources/fabric.mod.json; fi
+          mv en_us.json ru_ru.json src/main/resources/assets/friendmarks/lang/
+          mv gradle-wrapper.properties gradle/wrapper/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.12
+
+      - name: Build
+        run: gradle build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: friendmarks-jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
